@@ -21,7 +21,7 @@ This repository is publicly visible. Every file in it — `README.md`, `CHANGELO
 
 ### What belongs here
 
-- `README.md` — **publisher-facing only**: how to add the adapter via CocoaPods / SPM, configure MAX, handle privacy, supported formats, version compatibility. No maintainer or release content.
+- `README.md` — **publisher-facing only**: how to add the adapter via Swift Package Manager (and migrate from CocoaPods), configure MAX, handle privacy, supported formats, version compatibility. No maintainer or release content.
 - Adapter behaviour documentation (initialization, ad formats, error handling).
 - Public-facing `CHANGELOG.md` entries describing user-visible changes.
 
@@ -36,8 +36,8 @@ Before writing or editing any file that will be committed to this repo, ask: *co
 This package is the official AppLovin MAX **custom-network adapter** that bridges the Velocity Ads iOS SDK (`VelocityAdsSDK`) into the MAX mediation waterfall.
 
 - **Repository**: `velocityads-ios-max-adapter` (public)
-- **Distribution**: CocoaPods trunk (`VelocityAdsMaxAdapter`) + Swift Package Manager (git tag)
-- **Version scheme**: 4-segment podspec version (`<sdkMajor>.<sdkMinor>.<sdkPatch>.<adapterBuild>`); two git tags per release — the **4-segment tag** (e.g. `0.10.0.0`) for CocoaPods and a **encoded SPM tag** (e.g. `100000.0.0`) for Swift Package Manager (SPM only accepts 3-segment semver; encoding: zero-pad each segment to 2 digits and concatenate)
+- **Distribution**: Swift Package Manager only (git tag). CocoaPods trunk has been read-only since 2026-12-02; `VelocityAdsMaxAdapter 0.13.0.0` is the last version on trunk and no podspec is kept in the repo
+- **Version scheme**: 4-segment adapter version (`<sdkMajor>.<sdkMinor>.<sdkPatch>.<adapterBuild>`); two git tags per release — the **4-segment tag** (e.g. `0.10.0.0`) that anchors the GitHub Release and an **encoded SPM tag** (e.g. `100000.0.0`) for Swift Package Manager (SPM only accepts 3-segment semver; encoding: zero-pad each segment to 2 digits and concatenate)
 - **Minimum iOS**: 15.0
 - **Supported MAX SDK**: 13.x
 
@@ -62,11 +62,9 @@ velocityads-ios-max-adapter/
 │   └── InFlightInitPoller.swift                # Polls for in-progress SDK init
 ├── Tests/VelocityAdsMaxAdapterTests/           # XCTest suite
 ├── Package.swift                               # SPM manifest
-├── VelocityAdsMaxAdapter.podspec               # CocoaPods podspec
 └── .github/workflows/
     ├── unit-tests.yml                          # CI: SwiftLint + xcodebuild simulator tests on PR/push
-    ├── publish-adapter.yml                     # Release: validate → test → pod lint → tag + GitHub Release + trunk push
-    └── cocoapods-keepalive.yml                 # Scheduled: keeps CocoaPods trunk token alive
+    └── publish-adapter.yml                     # Release: validate → test → tag + GitHub Release
 ```
 
 ---
@@ -87,12 +85,12 @@ Do not rename this class — it is a hard-coded string in every publisher's MAX 
 
 Version source of truth: `velocityAdsMaxAdapterVersion` in `Sources/VelocityAdsMaxAdapter/AdapterVersion.swift`.
 
-The podspec `s.version` must always match. The release workflow creates **two** git tags per release:
+The top `CHANGELOG.md` heading must always match. The release workflow creates **two** git tags per release:
 
-- The **4-segment tag** (e.g. `0.10.0.0`) — used by CocoaPods (`s.source[:tag]` is the full 4-segment `s.version`) and as the GitHub Release anchor.
+- The **4-segment tag** (e.g. `0.10.0.0`) — the GitHub Release anchor.
 - The **encoded SPM tag** (e.g. `100000.0.0`) — Swift Package Manager only accepts 3-segment semver, so each of the four segments is zero-padded to 2 digits and concatenated (`0.10.0.0` → `00100000` → `100000` → `100000.0.0`).
 
-When bumping the version, update **both** `AdapterVersion.swift` and `VelocityAdsMaxAdapter.podspec` together.
+When bumping the version, update **both** `AdapterVersion.swift` and the top `CHANGELOG.md` heading together.
 
 ---
 
@@ -108,12 +106,9 @@ xcodebuild test -scheme VelocityAdsMaxAdapter \
 
 # Lint Swift code
 swiftlint lint --strict
-
-# Lint podspec (validates against live CocoaPods repos — requires network)
-pod spec lint VelocityAdsMaxAdapter.podspec --allow-warnings --skip-tests
 ```
 
-**SDK-first requirement**: `Package.swift` depends on the public `velocityads-ios-sdk` tag and `VelocityAdsSDK` CocoaPods pod. CI and `pod spec lint` will fail until the matching SDK version is published.
+**SDK-first requirement**: `Package.swift` depends on the public `velocityads-ios-sdk` tag. CI will fail until the matching SDK version is published.
 
 ---
 
@@ -122,10 +117,9 @@ pod spec lint VelocityAdsMaxAdapter.podspec --allow-warnings --skip-tests
 | Workflow | Trigger | What it does |
 |---|---|---|
 | `unit-tests.yml` | PR / push to `main` | SwiftLint (strict) + xcodebuild simulator tests |
-| `publish-adapter.yml` | Manual dispatch | Validate (versions + CHANGELOG + duplicate-tag guard) → test → pod lint → GPG tag + GitHub Release + CocoaPods trunk push |
-| `cocoapods-keepalive.yml` | Every 2 days (scheduled) | Pings CocoaPods trunk to prevent token expiry |
+| `publish-adapter.yml` | Manual dispatch | Validate (versions + CHANGELOG + duplicate-tag guard) → test → GPG tags + GitHub Release |
 
-The `env:` block at the top of each workflow file contains all adapter-specific values (scheme name, podspec name). When creating a new mediation adapter repo, copy the workflow files and update only that block.
+The `env:` block at the top of each workflow file contains all adapter-specific values (scheme name, version file, display name). When creating a new mediation adapter repo, copy the workflow files and update only that block.
 
 ---
 
@@ -161,7 +155,7 @@ Delete everything that no longer reflects the current state of the codebase:
 
 1. `xcodebuild test` passes against a simulator.
 2. `swiftlint lint --strict` passes with zero violations.
-3. `AdapterVersion.swift` and `VelocityAdsMaxAdapter.podspec` versions match.
+3. `AdapterVersion.swift` and the top `CHANGELOG.md` heading match when releasing.
 4. No internal repo names, field names, key material details, bridge APIs, or roadmap content in any committed file.
 5. `CHANGELOG.md` updated if the change is user-visible.
 6. `README.md` updated if the public-facing integration instructions changed.
