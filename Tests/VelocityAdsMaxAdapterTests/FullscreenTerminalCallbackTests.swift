@@ -77,7 +77,7 @@ private let showError = VelocityAdsError(code: VelocityAdsErrorCode.internalErro
 /// `onAdDismissed` as its guaranteed final callback, also after `onAdFailedToShow`
 /// and when the ad was never shown; the adapter delegates translate that into a
 /// single `didFailToDisplay…` or `didDisplay…` + `didHide…`, and destroy the spent
-/// ad once through `onFinished`.
+/// ad once through `onFinished` when it is dismissed, never on a failed show.
 @MainActor
 final class FullscreenTerminalCallbackTests: XCTestCase {
 
@@ -94,12 +94,12 @@ final class FullscreenTerminalCallbackTests: XCTestCase {
         return ShowFixture(adDelegate: adDelegate, maxDelegate: showDelegate, ad: ad)
     }
 
-    func test_interstitial_failedShow_sendsOneDisplayFailed_noHidden_destroysOnce() {
+    func test_interstitial_failedShow_sendsOneDisplayFailed_noHidden_destroysOnlyOnDismiss() {
         let fixture = shownInterstitial()
         let (adDelegate, maxDelegate, ad) = (fixture.adDelegate, fixture.maxDelegate, fixture.ad)
 
         adDelegate.onAdFailedToShow(ad: ad, error: showError)
-        XCTAssertEqual(ad.destroyCount, 1, "The ad must be destroyed when the show fails")
+        XCTAssertEqual(ad.destroyCount, 0, "A failed show must not destroy the ad")
         adDelegate.onAdDismissed(ad: ad)
 
         XCTAssertEqual(maxDelegate.events, ["displayFailed"])
@@ -175,7 +175,7 @@ final class FullscreenTerminalCallbackTests: XCTestCase {
     }
 
     func test_interstitial_finishReentrantDismissFromDestroy_isIgnored() {
-        // The SDK may deliver a dismiss from inside destroy(); it must not reach MAX.
+        // The SDK may deliver a dismiss from inside destroy(); it must not reach MAX or finish twice.
         let adDelegate = VelocityInterstitialAdapterDelegate()
         let ad = StubFullscreenAd()
         adDelegate.onFinished = { finishedAd in
@@ -184,10 +184,11 @@ final class FullscreenTerminalCallbackTests: XCTestCase {
         }
         let maxDelegate = RecordingInterstitialDelegate()
         adDelegate.attachShowDelegate(maxDelegate)
+        adDelegate.onAdShown(ad: ad)
 
-        adDelegate.onAdFailedToShow(ad: ad, error: showError)
+        adDelegate.onAdDismissed(ad: ad)
 
-        XCTAssertEqual(maxDelegate.events, ["displayFailed"])
+        XCTAssertEqual(maxDelegate.events, ["displayed", "hidden"])
         XCTAssertEqual(ad.destroyCount, 1)
     }
 
@@ -217,12 +218,12 @@ final class FullscreenTerminalCallbackTests: XCTestCase {
         return ShowFixture(adDelegate: adDelegate, maxDelegate: showDelegate, ad: ad)
     }
 
-    func test_rewarded_failedShow_sendsOneDisplayFailed_noHidden_destroysOnce() {
+    func test_rewarded_failedShow_sendsOneDisplayFailed_noHidden_destroysOnlyOnDismiss() {
         let fixture = shownRewarded()
         let (adDelegate, maxDelegate, ad) = (fixture.adDelegate, fixture.maxDelegate, fixture.ad)
 
         adDelegate.onAdFailedToShow(ad: ad, error: showError)
-        XCTAssertEqual(ad.destroyCount, 1, "The ad must be destroyed when the show fails")
+        XCTAssertEqual(ad.destroyCount, 0, "A failed show must not destroy the ad")
         adDelegate.onAdDismissed(ad: ad)
 
         XCTAssertEqual(maxDelegate.events, ["displayFailed"])

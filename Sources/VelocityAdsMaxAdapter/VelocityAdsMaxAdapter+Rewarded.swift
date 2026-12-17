@@ -37,7 +37,7 @@ extension VelocityAdsMaxAdapter: MARewardedAdapter {
                 let adDelegate = VelocityRewardedAdapterDelegate()
                 adDelegate.maxDelegate = delegate
                 adDelegate.onFinished = { [weak self] finishedAd in
-                    // The show attempt is over (failed to show, or dismissed): the ad
+                    // The ad was dismissed (never called on a failed show): the ad
                     // is spent. The delegate is already terminal, so anything the SDK
                     // still delivers for this ad never reaches MAX.
                     guard let self else {

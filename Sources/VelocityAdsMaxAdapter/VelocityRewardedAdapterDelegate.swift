@@ -22,11 +22,16 @@ final class VelocityRewardedAdapterDelegate: NSObject, VelocityRewardedAdDelegat
     /// display-phase callbacks.
     weak var maxDelegate: MARewardedAdapterDelegate?
 
-    /// Called once, after the terminal show callback has been forwarded to MAX
-    /// (failed show or dismiss), so the owning adapter can destroy the spent ad.
+    /// Called once, when the SDK first reports the ad dismissed (after any MAX callback for that
+    /// dismissal), so the owning adapter can destroy the spent ad. Never called on a failed show:
+    /// destroying there would close a surface that is still on screen and suppress its
+    /// dismissal. A dismissal that follows a failed show still calls it, without reaching MAX. A
+    /// show that fails without opening the ad surface is cleaned up by MAX calling the adapter's
+    /// `destroy()`.
     var onFinished: (@MainActor (any VelocityFullscreenAd) -> Void)?
 
     private var stateMachine = FullscreenAdStateMachine()
+    private var isFinished = false
 
     var state: FullscreenAdState { stateMachine.state }
 
@@ -69,7 +74,6 @@ final class VelocityRewardedAdapterDelegate: NSObject, VelocityRewardedAdDelegat
     func onAdFailedToShow(ad: any VelocityFullscreenAd, error: VelocityAdsError) {
         guard stateMachine.failedToShow() else { return }
         maxDelegate?.didFailToDisplayRewardedAdWithError(VelocityAdsErrorMapper.map(error))
-        onFinished?(ad)
     }
 
     func onAdClicked(ad: any VelocityFullscreenAd) {
@@ -91,8 +95,12 @@ final class VelocityRewardedAdapterDelegate: NSObject, VelocityRewardedAdDelegat
         case .displayFailed:
             maxDelegate?.didFailToDisplayRewardedAdWithError(VelocityAdsErrorMapper.closedBeforeDisplayed())
         case .ignored:
-            return
+            // A terminal callback was already sent (a failed show): MAX gets nothing more, but
+            // the ad is still released.
+            break
         }
+        guard !isFinished else { return }
+        isFinished = true
         onFinished?(ad)
     }
 }
