@@ -63,6 +63,15 @@ enum VelocityAdsErrorMapper {
         }
     }
 
+    /// Sent as `didFailToDisplay…` when the SDK reports a dismiss for an ad that
+    /// was never displayed, for example when the presenting view controller goes
+    /// away before the ad appears. MAX never saw `didDisplay…`, so `didHide…` would
+    /// be out of order; a display failure closes the show attempt.
+    static func closedBeforeDisplayed() -> MAAdapterError {
+        MAAdapterError(code: MAAdapterError.errorCodeAdDisplayFailedError,
+                       errorString: "Ad was closed before it was displayed")
+    }
+
     // MARK: - Private
 
     /// Creates an `MAAdapterError` from a pre-built prototype, passing the full

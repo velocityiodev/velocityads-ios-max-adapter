@@ -58,6 +58,7 @@ velocityads-ios-max-adapter/
 │   ├── VelocityInterstitialAdapterDelegate.swift
 │   ├── VelocityRewardedAdapterDelegate.swift
 │   ├── VelocityBannerAdapterDelegate.swift
+│   ├── FullscreenAdState.swift                 # Per-ad state: one terminal MAX callback per show
 │   ├── InitCoalescer.swift                     # Coalesces concurrent init attempts
 │   └── InFlightInitPoller.swift                # Polls for in-progress SDK init
 ├── Tests/VelocityAdsMaxAdapterTests/           # XCTest suite

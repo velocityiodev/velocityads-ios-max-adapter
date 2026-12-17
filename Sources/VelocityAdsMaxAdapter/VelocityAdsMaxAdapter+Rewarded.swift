@@ -36,10 +36,15 @@ extension VelocityAdsMaxAdapter: MARewardedAdapter {
 
                 let adDelegate = VelocityRewardedAdapterDelegate()
                 adDelegate.maxDelegate = delegate
-                adDelegate.onDismissed = { [weak self] in
-                    self?.rewardedAd?.destroy()
-                    self?.rewardedAd = nil
-                    self?.rewardedAdDelegate = nil
+                adDelegate.onFinished = { [weak self] finishedAd in
+                    // The show attempt is over (failed to show, or dismissed): the ad
+                    // is spent. The delegate is already terminal, so anything the SDK
+                    // still delivers for this ad never reaches MAX.
+                    guard let self else {
+                        finishedAd.destroy()
+                        return
+                    }
+                    self.rewardedAdDidFinish(finishedAd)
                 }
 
                 let request = VelocityRewardedAdRequest.Builder(adUnitId: adUnitId).build()
@@ -72,8 +77,17 @@ extension VelocityAdsMaxAdapter: MARewardedAdapter {
             //
             // parameters.presentingViewController is deliberately not forwarded —
             // the SDK's own topmost-VC resolution handles presentation instead.
-            self.rewardedAdDelegate?.maxDelegate = delegate
+            self.rewardedAdDelegate?.attachShowDelegate(delegate)
             ad.show()
         }
+    }
+
+    /// Destroys a spent rewarded ad once, and drops the adapter's references
+    /// only when they still point at that ad, so a newer load is never touched.
+    func rewardedAdDidFinish(_ finishedAd: any VelocityFullscreenAd) {
+        finishedAd.destroy()
+        guard rewardedAd === finishedAd else { return }
+        rewardedAd = nil
+        rewardedAdDelegate = nil
     }
 }

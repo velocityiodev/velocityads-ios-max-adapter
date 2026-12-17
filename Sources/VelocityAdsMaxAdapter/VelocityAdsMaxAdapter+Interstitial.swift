@@ -36,10 +36,15 @@ extension VelocityAdsMaxAdapter: MAInterstitialAdapter {
 
                 let adDelegate = VelocityInterstitialAdapterDelegate()
                 adDelegate.maxDelegate = delegate
-                adDelegate.onDismissed = { [weak self] in
-                    self?.interstitialAd?.destroy()
-                    self?.interstitialAd = nil
-                    self?.interstitialAdDelegate = nil
+                adDelegate.onFinished = { [weak self] finishedAd in
+                    // The show attempt is over (failed to show, or dismissed): the ad
+                    // is spent. The delegate is already terminal, so anything the SDK
+                    // still delivers for this ad never reaches MAX.
+                    guard let self else {
+                        finishedAd.destroy()
+                        return
+                    }
+                    self.interstitialAdDidFinish(finishedAd)
                 }
 
                 let request = VelocityInterstitialAdRequest.Builder(adUnitId: adUnitId).build()
@@ -72,8 +77,17 @@ extension VelocityAdsMaxAdapter: MAInterstitialAdapter {
             //
             // parameters.presentingViewController is deliberately not forwarded:
             // the SDK's own topmost-VC resolution handles presentation instead.
-            self.interstitialAdDelegate?.maxDelegate = delegate
+            self.interstitialAdDelegate?.attachShowDelegate(delegate)
             ad.show()
         }
+    }
+
+    /// Destroys a spent interstitial ad once, and drops the adapter's references
+    /// only when they still point at that ad, so a newer load is never touched.
+    func interstitialAdDidFinish(_ finishedAd: any VelocityFullscreenAd) {
+        finishedAd.destroy()
+        guard interstitialAd === finishedAd else { return }
+        interstitialAd = nil
+        interstitialAdDelegate = nil
     }
 }
