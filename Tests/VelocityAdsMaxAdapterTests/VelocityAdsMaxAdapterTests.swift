@@ -31,15 +31,18 @@ private final class StubInitParameters: NSObject, MAAdapterInitializationParamet
 /// Minimal stub for MAAdapterResponseParameters.
 private final class StubResponseParameters: NSObject, MAAdapterResponseParameters {
     private let _adUnitId: String
+    private let _maxAdUnitId: String
     private let _serverParameters: [String: Any]
 
     init(adUnitId: String = "test-ad-unit",
+         maxAdUnitId: String = "",
          serverParameters: [String: Any] = ["app_id": "test-key"]) {
         self._adUnitId = adUnitId
+        self._maxAdUnitId = maxAdUnitId
         self._serverParameters = serverParameters
     }
 
-    var adUnitIdentifier: String { "" }
+    var adUnitIdentifier: String { _maxAdUnitId }
     var localExtraParameters: [String: Any] { [:] }
     var serverParameters: [String: Any] { _serverParameters }
     var customParameters: [String: Any] { [:] }
@@ -157,6 +160,14 @@ final class VelocityAdsMaxAdapterTests: XCTestCase {
                 code: VelocityAdsErrorCode.internalError,
                 message: "test-driven init failure"
             ))
+        }
+        capturedInitDelegates = []
+    }
+
+    /// Completes the in-flight stubbed init with a success outcome.
+    private func succeedInFlightInit() {
+        for delegate in capturedInitDelegates {
+            delegate.onInitSuccess()
         }
         capturedInitDelegates = []
     }
@@ -410,5 +421,80 @@ final class VelocityAdsMaxAdapterTests: XCTestCase {
         XCTAssertEqual(spy.failedToLoadError?.code,
                        MAAdapterError.invalidConfiguration.code,
                        "Empty ad unit ID must fail with invalidConfiguration")
+    }
+
+    // MARK: - Placement recording
+
+    private let expectedPlacementEvent = "recordPlacement:max-unit->velocity-placement"
+    private var placementParams: StubResponseParameters {
+        StubResponseParameters(adUnitId: "velocity-placement", maxAdUnitId: "max-unit")
+    }
+
+    func test_loadInterstitialAd_recordsMaxAdUnitToVelocityPlacement_onlyOnceInitSucceeds() {
+        let bridge = RecordingMediationBridge()
+        let adapter = VelocityAdsMaxAdapter()
+        adapter.mediationBridge = bridge
+
+        adapter.loadInterstitialAd(for: placementParams, andNotify: SpyInterstitialDelegate())
+        XCTAssertTrue(bridge.events.isEmpty, "Nothing is recorded while init is in flight")
+
+        succeedInFlightInit()
+
+        XCTAssertEqual(bridge.events, [expectedPlacementEvent])
+    }
+
+    func test_loadRewardedAd_recordsMaxAdUnitToVelocityPlacement_onlyOnceInitSucceeds() {
+        let bridge = RecordingMediationBridge()
+        let adapter = VelocityAdsMaxAdapter()
+        adapter.mediationBridge = bridge
+
+        adapter.loadRewardedAd(for: placementParams, andNotify: SpyRewardedDelegate())
+        XCTAssertTrue(bridge.events.isEmpty, "Nothing is recorded while init is in flight")
+
+        succeedInFlightInit()
+
+        XCTAssertEqual(bridge.events, [expectedPlacementEvent])
+    }
+
+    func test_loadBannerAd_recordsMaxAdUnitToVelocityPlacement_onlyOnceInitSucceeds() {
+        let bridge = RecordingMediationBridge()
+        let adapter = VelocityAdsMaxAdapter()
+        adapter.mediationBridge = bridge
+
+        adapter.loadAdViewAd(
+            for: placementParams,
+            adFormat: .banner,
+            andNotify: SpyAdViewDelegate()
+        )
+        XCTAssertTrue(bridge.events.isEmpty, "Nothing is recorded while init is in flight")
+
+        succeedInFlightInit()
+
+        XCTAssertEqual(bridge.events, [expectedPlacementEvent])
+    }
+
+    func test_load_recordsNoPlacement_whenInitFails() {
+        let bridge = RecordingMediationBridge()
+        let adapter = VelocityAdsMaxAdapter()
+        adapter.mediationBridge = bridge
+
+        adapter.loadInterstitialAd(for: placementParams, andNotify: SpyInterstitialDelegate())
+        failInFlightInit()
+
+        XCTAssertTrue(bridge.events.isEmpty)
+    }
+
+    func test_load_recordsNoPlacement_withoutAMaxAdUnitOrWithoutAPlacement() {
+        let bridge = RecordingMediationBridge()
+        let adapter = VelocityAdsMaxAdapter()
+        adapter.mediationBridge = bridge
+        let spy = SpyInterstitialDelegate()
+
+        adapter.loadInterstitialAd(for: StubResponseParameters(adUnitId: "p", maxAdUnitId: ""), andNotify: spy)
+        adapter.loadInterstitialAd(for: StubResponseParameters(adUnitId: "p", maxAdUnitId: "  "), andNotify: spy)
+        adapter.loadInterstitialAd(for: StubResponseParameters(adUnitId: "", maxAdUnitId: "max-unit"), andNotify: spy)
+        succeedInFlightInit()
+
+        XCTAssertTrue(bridge.events.isEmpty)
     }
 }

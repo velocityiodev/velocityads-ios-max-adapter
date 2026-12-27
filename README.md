@@ -17,7 +17,7 @@ AppLovin MAX custom-network adapter that wraps the **Velocity Ads iOS SDK** (`Ve
 | iOS | 15.0 |
 | Swift | 5.9 |
 | AppLovin MAX SDK | 13.0.0 |
-| VelocityAdsSDK | 0.14.0 |
+| VelocityAdsSDK | 0.15.0 |
 
 ## Installation
 
@@ -30,6 +30,7 @@ Tags are therefore **encoded** as integers: each segment is zero-padded to 2 dig
 
 | Adapter version | Encoded SPM tag |
 |---|---|
+| `0.15.0.0` | `150000.0.0` |
 | `0.14.0.0` | `140000.0.0` |
 
 Formula: `A` `BB` `CC` `DD` (each segment 2 digits, leading zeros on the whole number stripped) → `N.0.0`.
@@ -41,7 +42,7 @@ Formula: `A` `BB` `CC` `DD` (each segment 2 digits, leading zeros on the whole n
    https://github.com/velocityiodev/velocityads-ios-max-adapter
    ```
 
-3. Set the Dependency Rule to **Exact Version** and enter the encoded tag from the [Releases](https://github.com/velocityiodev/velocityads-ios-max-adapter/releases) page (e.g. `140000.0.0` for adapter `0.14.0.0`).
+3. Set the Dependency Rule to **Exact Version** and enter the encoded tag from the [Releases](https://github.com/velocityiodev/velocityads-ios-max-adapter/releases) page (e.g. `150000.0.0` for adapter `0.15.0.0`).
 4. Add `VelocityAdsMaxAdapter` to your app target.
 
 The adapter declares its own SPM dependencies on `AppLovinSDK` and `VelocityAdsSDK`, so they are pulled in automatically.
@@ -120,6 +121,10 @@ VelocityAdsMaxAdapter          (ALMediationAdapter + MAInterstitialAdapter
 1. MAX calls `loadAdViewAd(for:adFormat:andNotify:)` → adapter resolves size via `resolveBannerSize(...)`: adaptive sizing is gated on the `adaptive_banner` server parameter (boolean), using the `adaptive_banner_width` extra param when present or falling back to the screen width; otherwise the size comes from `adFormat`. It then creates a `VelocityBannerAdView` and `VelocityBannerAd` and calls `.load(bannerView:delegate:)`.
 2. On success, the Velocity SDK calls `onAdLoaded(ad:)` on the delegate bridge, which forwards to MAX's `didLoadAd(forAdView:)` with the banner view.
 3. MAX places the returned view into its ad container; impression and click callbacks flow through the delegate bridge.
+
+### Impression-level revenue
+
+When enabled by Velocity, the adapter reads MAX impression-level revenue events for every ad MAX shows, whichever network served it, and reports them to Velocity.
 
 ## License
 

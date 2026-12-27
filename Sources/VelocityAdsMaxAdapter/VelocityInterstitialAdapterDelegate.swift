@@ -14,8 +14,21 @@ final class VelocityInterstitialAdapterDelegate: NSObject, VelocityInterstitialA
     /// display-phase callbacks.
     weak var maxDelegate: MAInterstitialAdapterDelegate?
 
+    /// The MAX ad unit this ad was loaded for; blank skips the display report.
+    private let mediationAdUnitId: String
+
+    private let bridge: MediationBridgeCalls
+
     /// Called after `onAdDismissed` so the owning adapter can release the ad reference.
     var onDismissed: (@MainActor () -> Void)?
+
+    // MARK: - Init
+
+    init(mediationAdUnitId: String = "", bridge: MediationBridgeCalls = DefaultMediationBridgeCalls()) {
+        self.mediationAdUnitId = mediationAdUnitId
+        self.bridge = bridge
+        super.init()
+    }
 
     // MARK: - VelocityInterstitialAdDelegate / VelocityFullscreenAdDelegate
 
@@ -31,6 +44,10 @@ final class VelocityInterstitialAdapterDelegate: NSObject, VelocityInterstitialA
         // Surface is visible — signal MAX that the ad is displaying. MAX will then
         // fire its own impression beacon; calling didDisplay here (show time) rather
         // than in onAdImpression avoids a potential double-count.
+        // Order pinned by tests; do not reorder.
+        if let maxAdUnitId = mediationAdUnitId.nonBlank {
+            bridge.reportDisplay(mediationAdUnitId: maxAdUnitId, ad: ad)
+        }
         maxDelegate?.didDisplayInterstitialAd()
     }
 

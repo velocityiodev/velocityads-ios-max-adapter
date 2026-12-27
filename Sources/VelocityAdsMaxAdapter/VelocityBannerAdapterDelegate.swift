@@ -12,12 +12,24 @@ final class VelocityBannerAdapterDelegate: NSObject, VelocityBannerAdDelegate {
 
     private weak var maxDelegate: MAAdViewAdapterDelegate?
     private let adView: VelocityBannerAdView
+    private let mediationAdUnitId: String
+    private let bridge: MediationBridgeCalls
 
     // MARK: - Init
 
-    init(maxDelegate: MAAdViewAdapterDelegate, adView: VelocityBannerAdView) {
+    /// - Parameters:
+    ///   - mediationAdUnitId: The MAX ad unit this banner was loaded for; blank skips the display report.
+    ///   - bridge: SDK calls used by the delegate; injectable for tests.
+    init(
+        maxDelegate: MAAdViewAdapterDelegate,
+        adView: VelocityBannerAdView,
+        mediationAdUnitId: String = "",
+        bridge: MediationBridgeCalls = DefaultMediationBridgeCalls()
+    ) {
         self.maxDelegate = maxDelegate
         self.adView = adView
+        self.mediationAdUnitId = mediationAdUnitId
+        self.bridge = bridge
     }
 
     // MARK: - VelocityBannerAdDelegate
@@ -31,6 +43,10 @@ final class VelocityBannerAdapterDelegate: NSObject, VelocityBannerAdDelegate {
     }
 
     func onAdImpression(ad: VelocityBannerAd) {
+        // Order pinned by tests; do not reorder.
+        if let maxAdUnitId = mediationAdUnitId.nonBlank {
+            bridge.reportDisplay(mediationAdUnitId: maxAdUnitId, ad: ad)
+        }
         maxDelegate?.didDisplayAdViewAd()
     }
 
