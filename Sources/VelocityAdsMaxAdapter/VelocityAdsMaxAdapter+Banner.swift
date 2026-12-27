@@ -48,12 +48,22 @@ extension VelocityAdsMaxAdapter: MAAdViewAdapter {
                 let adView = VelocityBannerAdView()
                 self.bannerAdView = adView
 
-                let adDelegate = VelocityBannerAdapterDelegate(maxDelegate: delegate, adView: adView)
+                let adDelegate = VelocityBannerAdapterDelegate(
+                    maxDelegate: delegate,
+                    adView: adView,
+                    mediationAdUnitId: parameters.adUnitIdentifier,
+                    bridge: self.mediationBridge
+                )
                 self.bannerAdDelegate = adDelegate
 
                 let request = VelocityBannerAdRequest.Builder(adUnitId: adUnitId, adSize: size).build()
                 let ad = VelocityBannerAd(request)
                 self.bannerAd = ad
+
+                // Record the placement just before the load starts.
+                if let maxAdUnitId = parameters.adUnitIdentifier.nonBlank {
+                    self.mediationBridge.recordPlacement(mediationAdUnitId: maxAdUnitId, velocityPlacement: adUnitId)
+                }
 
                 ad.load(bannerView: adView, delegate: adDelegate)
             }

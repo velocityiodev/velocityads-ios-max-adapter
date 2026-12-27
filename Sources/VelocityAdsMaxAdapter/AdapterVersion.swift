@@ -7,9 +7,9 @@
 /// semver: each segment zero-padded to two digits and concatenated
 /// (`0.10.1.0` → `00100100` → `100100.0.0`). When releasing, bump this constant
 /// and the top `CHANGELOG.md` heading together.
-internal let velocityAdsMaxAdapterVersion = "0.14.0.0"
+internal let velocityAdsMaxAdapterVersion = "0.15.0.0"
 
-/// Mediation name reported to the Velocity SDK via `VelocityAdsMediationBridge`.
+/// Mediation name reported to the Velocity SDK.
 /// Owned by this adapter — the SDK accepts any lowercase canonical string.
 internal let velocityAdsMediationName = "max"
 

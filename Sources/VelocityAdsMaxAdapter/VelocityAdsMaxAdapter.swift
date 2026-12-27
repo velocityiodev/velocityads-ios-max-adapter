@@ -32,6 +32,11 @@ public final class VelocityAdsMaxAdapter: ALMediationAdapter {
     var bannerAdView: VelocityBannerAdView?
     var bannerAdDelegate: VelocityBannerAdapterDelegate?
 
+    // MARK: - State — impression-level revenue
+
+    /// SDK calls used by the ad delegates. Replaced in tests.
+    var mediationBridge: MediationBridgeCalls = DefaultMediationBridgeCalls()
+
     // MARK: - State — lifecycle
 
     /// Set to `true` in `destroy()` so any queued async blocks can bail out early.
@@ -60,6 +65,8 @@ public final class VelocityAdsMaxAdapter: ALMediationAdapter {
         // Identify the mediation environment before SDK init so the very first
         // request and event carry it.
         forwardMediationInfo()
+        // Subscribe to MAX impression-level revenue events (once per process).
+        MaxRevenueSource.shared.register()
         // Forward privacy before SDK init so consent is set from the first request.
         forwardPrivacySettings()
 

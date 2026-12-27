@@ -34,7 +34,10 @@ extension VelocityAdsMaxAdapter: MAInterstitialAdapter {
                 self.interstitialAd?.destroy()
                 self.interstitialAd = nil
 
-                let adDelegate = VelocityInterstitialAdapterDelegate()
+                let adDelegate = VelocityInterstitialAdapterDelegate(
+                    mediationAdUnitId: parameters.adUnitIdentifier,
+                    bridge: self.mediationBridge
+                )
                 adDelegate.maxDelegate = delegate
                 adDelegate.onDismissed = { [weak self] in
                     self?.interstitialAd?.destroy()
@@ -47,6 +50,11 @@ extension VelocityAdsMaxAdapter: MAInterstitialAdapter {
 
                 self.interstitialAd = ad
                 self.interstitialAdDelegate = adDelegate
+
+                // Record the placement just before the load starts.
+                if let maxAdUnitId = parameters.adUnitIdentifier.nonBlank {
+                    self.mediationBridge.recordPlacement(mediationAdUnitId: maxAdUnitId, velocityPlacement: adUnitId)
+                }
 
                 ad.load(delegate: adDelegate)
             }

@@ -58,6 +58,9 @@ velocityads-ios-max-adapter/
 │   ├── VelocityInterstitialAdapterDelegate.swift
 │   ├── VelocityRewardedAdapterDelegate.swift
 │   ├── VelocityBannerAdapterDelegate.swift
+│   ├── MaxRevenueSource.swift                  # Subscribes to MAX impression-level revenue events
+│   ├── MaxRevenueMapper.swift                  # Maps a MAX revenue event
+│   ├── MediationBridgeCalls.swift              # Adapter helpers (injectable for tests)
 │   ├── InitCoalescer.swift                     # Coalesces concurrent init attempts
 │   └── InFlightInitPoller.swift                # Polls for in-progress SDK init
 ├── Tests/VelocityAdsMaxAdapterTests/           # XCTest suite
@@ -78,6 +81,13 @@ VelocityAdsMaxAdapter
 ```
 
 Do not rename this class — it is a hard-coded string in every publisher's MAX dashboard configuration.
+
+---
+
+## Impression-level revenue
+
+- On initialization the adapter subscribes once to MAX's impression-level revenue events; that path never throws into MAX.
+- Callback order is pinned by tests; do not reorder.
 
 ---
 

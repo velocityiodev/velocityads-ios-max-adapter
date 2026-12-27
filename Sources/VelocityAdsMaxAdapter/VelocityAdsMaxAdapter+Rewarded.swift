@@ -34,7 +34,10 @@ extension VelocityAdsMaxAdapter: MARewardedAdapter {
                 self.rewardedAd?.destroy()
                 self.rewardedAd = nil
 
-                let adDelegate = VelocityRewardedAdapterDelegate()
+                let adDelegate = VelocityRewardedAdapterDelegate(
+                    mediationAdUnitId: parameters.adUnitIdentifier,
+                    bridge: self.mediationBridge
+                )
                 adDelegate.maxDelegate = delegate
                 adDelegate.onDismissed = { [weak self] in
                     self?.rewardedAd?.destroy()
@@ -47,6 +50,11 @@ extension VelocityAdsMaxAdapter: MARewardedAdapter {
 
                 self.rewardedAd = ad
                 self.rewardedAdDelegate = adDelegate
+
+                // Record the placement just before the load starts.
+                if let maxAdUnitId = parameters.adUnitIdentifier.nonBlank {
+                    self.mediationBridge.recordPlacement(mediationAdUnitId: maxAdUnitId, velocityPlacement: adUnitId)
+                }
 
                 ad.load(delegate: adDelegate)
             }
