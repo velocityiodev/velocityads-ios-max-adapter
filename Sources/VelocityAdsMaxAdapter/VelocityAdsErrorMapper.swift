@@ -3,6 +3,9 @@ import VelocityAdsSDK
 
 /// Maps `VelocityAdsError` codes to the closest `MAAdapterError` equivalent.
 enum VelocityAdsErrorMapper {
+    /// `VelocityAdsErrorCode.playbackFailed`, added in Velocity Ads SDK 0.15.0. Use the SDK
+    /// constant once `Package.swift` requires 0.15.0.
+    private static let playbackFailedCode = 2018
 
     // MARK: - Public
 
@@ -57,6 +60,10 @@ enum VelocityAdsErrorMapper {
             return make(MAAdapterError.invalidConfiguration, from: error)
         case VelocityAdsErrorCode.adSpent:
             return make(MAAdapterError.adExpiredError, from: error)
+
+        // Show lifecycle
+        case playbackFailedCode:
+            return make(MAAdapterError.internalError, from: error)
 
         default:
             return make(MAAdapterError.unspecified, from: error)

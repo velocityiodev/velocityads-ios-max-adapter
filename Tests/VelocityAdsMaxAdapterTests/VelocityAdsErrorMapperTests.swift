@@ -35,7 +35,10 @@ final class VelocityAdsErrorMapperTests: XCTestCase {
         (VelocityAdsErrorCode.waterfallLoadFailed, MAAdapterError.internalError),
         (VelocityAdsErrorCode.adDestroyed, MAAdapterError.invalidLoadState),
         (VelocityAdsErrorCode.invalidAdUnitId, MAAdapterError.invalidConfiguration),
-        (VelocityAdsErrorCode.adSpent, MAAdapterError.adExpiredError)
+        (VelocityAdsErrorCode.adSpent, MAAdapterError.adExpiredError),
+
+        // Show lifecycle
+        (2018, MAAdapterError.internalError) // playbackFailed
     ]
 
     func test_map_everyKnownCode_mapsToExpectedPrototype() {
